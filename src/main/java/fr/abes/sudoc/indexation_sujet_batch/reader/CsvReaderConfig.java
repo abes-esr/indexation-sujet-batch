@@ -5,6 +5,7 @@ import org.springframework.batch.item.file.FlatFileItemReader;
 import org.springframework.batch.item.file.FlatFileParseException;
 import org.springframework.batch.item.file.builder.FlatFileItemReaderBuilder;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.FileSystemResource;
@@ -21,11 +22,13 @@ public class CsvReaderConfig {
 
     @Bean
     @StepScope
-    public FlatFileItemReader<CsvRecord> csvReader() {
+    public FlatFileItemReader<CsvRecord> csvReader(
+        @Value("#{jobParameters['outputFilename']}") String filename
+    ) {
 
         return new FlatFileItemReaderBuilder<CsvRecord>()
             .name("csvReader")
-            .resource( new FileSystemResource( filenameUtils.getDoublonFilePath() ) )
+            .resource( new FileSystemResource( filenameUtils.getDoublonFilePath(filename) ) )
             .linesToSkip(1)
             .lineMapper((line, lineNumber) -> {
 

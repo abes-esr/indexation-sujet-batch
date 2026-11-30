@@ -30,12 +30,16 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 import fr.abes.sudoc.indexation_sujet_batch.model.CsvRecord;
+import fr.abes.sudoc.indexation_sujet_batch.utils.FilenameUtils;
 import lombok.extern.slf4j.Slf4j;
 
 @ActiveProfiles("test")
 @SpringBootTest
 @Slf4j
 class GenerationComparisonTest {
+
+    @Autowired 
+    FilenameUtils filenameUtils;
 
     @Autowired
     private JobLauncher jobLauncher;
@@ -45,7 +49,7 @@ class GenerationComparisonTest {
     private Job jobProcedure;
 
     @Autowired
-    @Qualifier("noticeExportJob")
+    @Qualifier("noticeExportJobRequeteTest")
     private Job jobRequete;
 
     @Value("${app.comparison-test.output-directory}")
@@ -54,8 +58,15 @@ class GenerationComparisonTest {
     @Value("${app.comparison-test.procedure-filename}")
     private String procedureFilename;
 
-    @Value("${app.comparison-test.query-filename}")
-    private String queryFilename;
+    @Value("${app.comparison-test.requete-filename}")
+    private String requeteFilename;
+
+    @Value("${app.comparison-test.id-min}")
+    private String idMin;
+
+    @Value("${app.comparison-test.id-max}")
+    private String idMax;
+
 
     private final JdbcTemplate comparisonJdbcTemplate;
 
@@ -70,21 +81,26 @@ class GenerationComparisonTest {
 
         // 1. Exécution de la procédure historique (vide la table et la remplit)
         comparisonJdbcTemplate.execute("TRUNCATE TABLE INDEXATION_SUJET_RESULTAT_PROCEDURE");
-        comparisonJdbcTemplate.execute("BEGIN INDEXATION_SUJET_QE_EXPORT_RAMEAU_TEST(); END;");
+
+        comparisonJdbcTemplate.execute(
+            "BEGIN INDEXATION_SUJET_QE_EXPORT_RAMEAU("
+            + idMin + ", " + idMax + "); END;"
+        );
 
         // 2. Transformer le résultat de la procédure en CSV
         JobParameters jobParametersProcedure = new JobParametersBuilder()
-                .addString("outputFilePath", outputFilePath)
-                .addString("filename", procedureFilename)
+                .addString("outputFilename", procedureFilename)
                 .toJobParameters();
 
         jobLauncher.run(jobProcedure, jobParametersProcedure);
 
         // 3. faire la même chose mais avec la requête SQL
         JobParameters jobParametersQuery = new JobParametersBuilder()
-                .addString("outputFilePath", outputFilePath)
-                .addString("sqlFile", "notices_query_test.sql")
-                .addString("filename", queryFilename)
+                .addString("outputFilename", requeteFilename)
+                .addString("sqlFile", "notices_query.sql")
+                .addString("action", "init")
+                .addString("borneInf", idMin)
+                .addString("borneSup", idMax)
                 .toJobParameters();
 
         jobLauncher.run(jobRequete, jobParametersQuery);
@@ -95,8 +111,8 @@ class GenerationComparisonTest {
 
     private void comparerCsv() throws IOException {
 
-        Path fichierProcedure = Path.of(outputFilePath + "/" + procedureFilename);
-        Path fichierRequete = Path.of(outputFilePath + "/" + queryFilename);
+        Path fichierProcedure = Path.of(filenameUtils.getOutputFilePath(procedureFilename));
+        Path fichierRequete = Path.of(filenameUtils.getOutputFilePath(requeteFilename));
 
         Map<String, CsvRecord> procedureRecords = lireCsv(fichierProcedure);
         Map<String, CsvRecord> requeteRecords = lireCsv(fichierRequete);
@@ -196,20 +212,10 @@ class GenerationComparisonTest {
 
         return Arrays.stream(rameau.split(";"))
                 .map(String::trim)
-                .filter(zone -> !zone.isEmpty())
-                .map(this::normaliserZoneRameau)
                 .sorted()
                 .collect(Collectors.joining(";"));
     }
 
-    private String normaliserZoneRameau(String zone) {
-
-        return Arrays.stream(zone.split("--"))
-                .map(String::trim)
-                .filter(element -> !element.isEmpty())
-                .sorted()
-                .collect(Collectors.joining("--"));
-    }
 
     private void comparerNotice(CsvRecord procedure, CsvRecord requete, List<String> differences) {
 
