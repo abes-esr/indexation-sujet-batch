@@ -25,6 +25,9 @@ public class BatchCommandLineRunner implements CommandLineRunner {
     @Value("${app.batch.action}")
     private String action;
 
+    @Value("${app.batch.output-filename}")
+    private String outputFilename;
+
 
     @Override
     public void run(String... args) throws Exception {
@@ -32,6 +35,7 @@ public class BatchCommandLineRunner implements CommandLineRunner {
         JobParameters jobParameters = new JobParametersBuilder()
                 .addString("action", action)
                 .addString("sqlFile", "notices_query.sql")
+                .addString("outputFilename", outputFilename)
                 .toJobParameters();
 
         jobLauncher.run(noticeExportJob, jobParameters);

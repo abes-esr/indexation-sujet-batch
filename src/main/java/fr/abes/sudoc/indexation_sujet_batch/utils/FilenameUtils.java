@@ -17,13 +17,37 @@ public class FilenameUtils {
     
     
     
-    public String getOutputFilePath(){
-        return outputDirectory + "/" + outputFilename + "_" + action + ".csv";
+    
+    public String getOutputFilePath() {
+        return getOutputFilePath(null);
+    }
+
+    public String getOutputFilePath(String customFilename) {
+        String filename = resolveFilename(customFilename);
+        return outputDirectory + "/" + filename + "_" + action + ".csv";
     }
 
 
-    public String getDoublonFilePath(){
-        return outputDirectory + "/" + outputFilename + "_doublon.csv";
+
+
+
+    public String getDoublonFilePath() {
+        return getDoublonFilePath(null);
+    }
+
+    public String getDoublonFilePath(String customFilename) {
+        String filename = resolveFilename(customFilename);
+        return outputDirectory + "/" + filename + "_doublon.csv";
+    }
+
+
+
+    
+
+    private String resolveFilename(String customFilename) {
+        return (customFilename == null || customFilename.isBlank())
+                ? outputFilename
+                : customFilename;
     }
 
 }

@@ -29,13 +29,21 @@ public class ComparisonBatchTestConfig {
         return new JdbcTemplate(testDataSource);
     }
 
+    //********************************************
+    // procédure
+    //********************************************
+
     @Bean
     public Job noticeExportJobProcedureTest(
             JobRepository jobRepository,
-            @Qualifier("exportNoticeProcedureStep") Step exportNoticeProcedureStep) {
+            @Qualifier("exportNoticeProcedureStep") Step exportNoticeProcedureStep,
+            @Qualifier("deduplicateNoticesStep") Step deduplicateCsvStep,
+            @Qualifier("cleanOutputFilesStep") Step cleanOutputFilesStep) {
 
         return new JobBuilder("noticeExportJobProcedureTest", jobRepository)
-                .start(exportNoticeProcedureStep)
+                .start(cleanOutputFilesStep)
+                .next(exportNoticeProcedureStep)
+                .next(deduplicateCsvStep)
                 .build();
     }
 
@@ -53,6 +61,45 @@ public class ComparisonBatchTestConfig {
                 // et la sortie
                 .writer(csvWriter)
                 .build();
+    }
+
+
+
+
+    //********************************************
+    // requête
+    //********************************************
+
+    @Bean
+    public Job noticeExportJobRequeteTest(
+            JobRepository jobRepository,
+            @Qualifier("exportNoticeWorkerStepTest") Step exportNoticeWorkerStepTest,
+            @Qualifier("deduplicateNoticesStep") Step deduplicateCsvStep,
+            @Qualifier("cleanOutputFilesStep") Step cleanOutputFilesStep
+        ) {
+
+        return new JobBuilder("noticeExportJobRequeteTest", jobRepository)
+                        .start(cleanOutputFilesStep)
+                        .next(exportNoticeWorkerStepTest)
+                        .next(deduplicateCsvStep)
+                        .build();
+        }
+    
+
+    @Bean
+    public Step exportNoticeWorkerStepTest(
+        JobRepository jobRepository,
+        PlatformTransactionManager transactionManager,
+        JdbcCursorItemReader<CsvRecord> noticeReader,
+        FlatFileItemWriter<CsvRecord> csvWriter) {
+
+        return new StepBuilder("exportNoticeWorkerStepTest", jobRepository)
+                    .<CsvRecord, CsvRecord>chunk(
+                                    1000,
+                                    transactionManager)
+                    .reader(noticeReader)
+                    .writer(csvWriter)
+                    .build();
     }
 
 }
