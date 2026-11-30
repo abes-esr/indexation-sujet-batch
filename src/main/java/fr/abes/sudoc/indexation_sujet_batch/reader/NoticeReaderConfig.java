@@ -46,8 +46,8 @@ public class NoticeReaderConfig {
             DataSource dataSource,
             @Value("#{jobParameters['sqlFile']}") String sqlFile,
             @Value("#{jobParameters['action']}") String action,
-            @Value("#{stepExecutionContext['borneInf']}") Long borneInf,
-            @Value("#{stepExecutionContext['borneSup']}") Long borneSup)
+            @Value("#{stepExecutionContext['borneInf'] ?: jobParameters['borneInf']}") Long borneInf,
+            @Value("#{stepExecutionContext['borneSup'] ?: jobParameters['borneSup']}") Long borneSup)
             throws IOException {
 
         String sql;
