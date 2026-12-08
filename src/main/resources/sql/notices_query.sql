@@ -24,16 +24,16 @@ JOIN biblio_table_frbr_6XX a ON a.ppn = c.ppn
 JOIN biblio_table_frbr_6XX b ON b.ppn = a.ppn AND b.posfield = a.posfield
 WHERE a.tag = '606$2' AND a.datas = 'rameau'
 
-  -- La zone 606 possède un identifiant RAMEAU ($3)
+  -- La zone 606 possède un identifiant ($3)
   AND b.tag = '606$3'
 
-  AND EXISTS ( SELECT 1 FROM aut_table_frbr_0xx g WHERE g.ppn = b.datas AND g.tag = '008$0' AND g.datas = 'Td8' )  -- Le concept RAMEAU associé est de type Td8
-  AND NOT EXISTS ( SELECT 1 FROM aut_table_frbr_9XX f WHERE f.ppn = b.datas AND f.tag = '950$a' AND f.datas LIKE '%--%' )   -- Le concept n'est pas un RAMEAU imbriqué (?)
+  AND EXISTS ( SELECT 1 FROM aut_table_frbr_0xx g WHERE g.ppn = b.datas AND g.tag = '008$0' AND g.datas = 'Td8' )  -- Le concept RAMEAU associé est de type Td8 (?)
+  AND NOT EXISTS ( SELECT 1 FROM aut_table_frbr_9XX f WHERE f.ppn = b.datas AND f.tag = '950$a' AND f.datas LIKE '%--%' )   -- L'autorité n'est pas préconstruite
 ),
 
 
 
--- concatène les sujets rameau au sein d'une même zone 606
+-- concatène les sujets rameau au sein d'une même zone 606 (et revérifie que le sujet qu'on prend au final est bien conforme)
 rameau_par_zone AS (
     SELECT
         zz.ppn,
@@ -43,6 +43,8 @@ rameau_par_zone AS (
     JOIN biblio_table_frbr_6XX zz ON zz.ppn = v.ppn AND zz.posfield = v.posfield AND zz.tag IN ('606$a', '606$x')
     JOIN biblio_table_frbr_6XX zz2 ON zz2.ppn = v.ppn AND zz2.posfield = v.posfield AND zz.POSSUBFIELD - 1 = zz2.POSSUBFIELD AND zz2.tag = '606$3'
     JOIN AUT_TABLE_FRBR_2XX autorites ON zz2.datas = autorites.ppn AND autorites.tag = '250$a'
+    JOIN AUT_TABLE_FRBR_1XX isRameau ON isRameau.ppn = zz2.datas AND isRameau.tag = '152$b' AND isRameau.datas = 'rameau' -- l'autorité est bien rameau (pas fmesh ou autre)
+    AND NOT EXISTS ( SELECT 1 FROM AUT_TABLE_FRBR_2XX autorites2 WHERE autorites2.ppn = zz2.datas AND autorites2.tag = '250$x' )  -- L'autorité n'est pas préconstruite
     GROUP BY zz.ppn, zz.posfield
 ),
 
