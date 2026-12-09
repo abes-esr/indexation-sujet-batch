@@ -44,7 +44,7 @@ rameau_par_zone AS (
     JOIN biblio_table_frbr_6XX zz2 ON zz2.ppn = v.ppn AND zz2.posfield = v.posfield AND zz.POSSUBFIELD - 1 = zz2.POSSUBFIELD AND zz2.tag = '606$3'
     JOIN AUT_TABLE_FRBR_2XX autorites ON zz2.datas = autorites.ppn AND autorites.tag = '250$a'
     JOIN AUT_TABLE_FRBR_1XX isRameau ON isRameau.ppn = zz2.datas AND isRameau.tag = '152$b' AND isRameau.datas = 'rameau' -- l'autorité est bien rameau (pas fmesh ou autre)
-    AND NOT EXISTS ( SELECT 1 FROM AUT_TABLE_FRBR_2XX autorites2 WHERE autorites2.ppn = zz2.datas AND autorites2.tag = '250$x' )  -- L'autorité n'est pas préconstruite
+    AND NOT EXISTS ( SELECT 1 FROM AUT_TABLE_FRBR_2XX autorites2 WHERE autorites2.ppn = zz2.datas AND ( autorites2.tag = '250$x' OR autorites2.tag = '250$y' OR autorites2.tag = '250$z' ))  -- L'autorité n'est pas préconstruite
     GROUP BY zz.ppn, zz.posfield
 ),
 
