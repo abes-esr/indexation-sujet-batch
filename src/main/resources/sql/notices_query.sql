@@ -1,15 +1,38 @@
 -- requete sql extraite de la procédure. imite le fonctionnement mais contient aucun pl/sql
 
+
+WITH ppn_selectionnes AS (
+
+    -- Mode init : pagination par ID
+    SELECT b.ppn
+    FROM biblio_table_generale b
+    WHERE ? = 'init'
+      AND b.id > ?
+      AND b.id <= ?
+
+    UNION ALL
+
+    -- Mode update : notices modifiées depuis une semaine
+    SELECT DISTINCT TO_CHAR(ppn)
+    FROM BIBLIO_TABLE_CHANGE_BY_TAG
+    WHERE ? = 'update'
+      AND DATE_ETAT > SYSDATE - 7
+      AND TAG = '606$2'
+
+),
+
+
 --notices sélectionnées (ont un titre, un résumé, un sujet rameau, etc)
-WITH notice_candidate AS (
+notice_candidate AS (
     SELECT
         b.ppn,
         (select ppn from biblio_table_frbr_1XX a where b.ppn=a.ppn and a.tag='105$a' and (substr(a.datas,4,4) like '%v%' or substr(a.datas,4,4) like '%m%' or substr(a.datas,4,4) like '%7%') and  rownum<2) as ppn_these
-    FROM biblio_table_generale b
+    FROM ppn_selectionnes ps
+    JOIN BIBLIO_TABLE_GENERALE b ON b.PPN = ps.PPN
     WHERE b.biblevel = 'a' AND b.typecontrol = 'm'
       AND EXISTS ( SELECT 1 FROM biblio_table_lien_rameau r WHERE r.ppn = b.ppn )      -- La notice possède au moins un sujet RAMEAU
       AND EXISTS ( SELECT 1 FROM biblio_table_frbr_3XX r WHERE r.ppn = b.ppn AND r.tag = '330$a' )      -- La notice possède au moins un résumé
-      AND b.id > ? AND b.id <= ?
+
 ),
 
 -- refiltre certaines notices, et récupère la position des zones rameau 606

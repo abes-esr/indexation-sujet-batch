@@ -36,28 +36,24 @@ public class BatchCommandLineRunner implements CommandLineRunner {
     @Override
     public void run(String... args) throws Exception {
 
-        JobParameters jobParameters;
-
-        if(action.equals("init")){
-            jobParameters = new JobParametersBuilder()
+        JobParameters jobParameters = new JobParametersBuilder()
                     .addString("action", action)
                     .addString("sqlFile", "notices_query.sql")
                     .addString("outputFilename", outputFilename)
                     .toJobParameters();
+        
 
+        if(action != null && action.equals("init")){
             jobLauncher.run(noticeExportInitJob, jobParameters);
         }
-
-        else{ //mode updtate
-            jobParameters = new JobParametersBuilder()
-                    .addString("action", action)
-                    .addString("sqlFile", "notices_query_update.sql")
-                    .addString("outputFilename", outputFilename)
-                    .toJobParameters();
-            
+        else{
             jobLauncher.run(noticeExportUpdateJob, jobParameters);
-
         }
+
+        
+            
+
+        
 
 
     }

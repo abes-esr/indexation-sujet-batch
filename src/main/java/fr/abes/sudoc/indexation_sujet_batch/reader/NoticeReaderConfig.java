@@ -60,12 +60,23 @@ public class NoticeReaderConfig {
 
 
         // si on est en action --init il faut mettre en place le partitionnement
-        if (action != null && "init".equals(action)) {
+        
             builder.preparedStatementSetter(ps -> {
-                    ps.setLong(1, borneInf);
-                    ps.setLong(2, borneSup);
+                    ps.setString(1, action);
+
+                    if (action != null && "init".equals(action)) {
+                        ps.setLong(2, borneInf);
+                        ps.setLong(3, borneSup);
+                    }
+                    else{
+                        ps.setLong(2, 0);
+                        ps.setLong(3, 0);
+                    }
+
+                    ps.setString(4, action);
+
                 });
-        }
+        
 
         return builder.build();
     }
