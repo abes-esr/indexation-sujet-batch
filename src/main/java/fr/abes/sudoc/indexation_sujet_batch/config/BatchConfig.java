@@ -54,16 +54,32 @@ public class BatchConfig {
         // ======================
 
         @Bean
-        public Job noticeExportJob(
+        public Job noticeExportInitJob(
                         JobRepository jobRepository,
                         @Qualifier("exportNoticesStep") Step exportNoticesStep,
                         @Qualifier("deduplicateNoticesStep") Step deduplicateCsvStep,
                         @Qualifier("cleanOutputFilesStep") Step cleanOutputFilesStep,
                         @Qualifier("uploadCsvFileStep") Step uploadCsvFileStep) {
 
-                return new JobBuilder("noticeExportJob", jobRepository)
+                return new JobBuilder("noticeExportInitJob", jobRepository)
                                 .start(cleanOutputFilesStep)
                                 .next(exportNoticesStep)
+                                .next(deduplicateCsvStep)
+                                .next(uploadCsvFileStep)
+                                .build();
+        }
+
+        @Bean
+        public Job noticeExportUpdateJob(
+                        JobRepository jobRepository,
+                        @Qualifier("exportNoticeWorkerStep") Step exportNoticeWorkerStep,
+                        @Qualifier("deduplicateNoticesStep") Step deduplicateCsvStep,
+                        @Qualifier("cleanOutputFilesStep") Step cleanOutputFilesStep,
+                        @Qualifier("uploadCsvFileStep") Step uploadCsvFileStep) {
+
+                return new JobBuilder("noticeExportUpdateJob", jobRepository)
+                                .start(cleanOutputFilesStep)
+                                .next(exportNoticeWorkerStep)
                                 .next(deduplicateCsvStep)
                                 .next(uploadCsvFileStep)
                                 .build();
