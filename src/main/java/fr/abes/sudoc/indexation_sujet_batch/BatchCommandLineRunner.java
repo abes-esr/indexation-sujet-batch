@@ -19,8 +19,12 @@ public class BatchCommandLineRunner implements CommandLineRunner {
     private JobLauncher jobLauncher;
 
     @Autowired
-    @Qualifier("noticeExportJob")
-    private Job noticeExportJob;
+    @Qualifier("noticeExportInitJob")
+    private Job noticeExportInitJob;
+
+    @Autowired
+    @Qualifier("noticeExportUpdateJob")
+    private Job noticeExportUpdateJob;
 
     @Value("${app.batch.action}")
     private String action;
@@ -32,12 +36,29 @@ public class BatchCommandLineRunner implements CommandLineRunner {
     @Override
     public void run(String... args) throws Exception {
 
-        JobParameters jobParameters = new JobParametersBuilder()
-                .addString("action", action)
-                .addString("sqlFile", "notices_query.sql")
-                .addString("outputFilename", outputFilename)
-                .toJobParameters();
+        JobParameters jobParameters;
 
-        jobLauncher.run(noticeExportJob, jobParameters);
+        if(action.equals("init")){
+            jobParameters = new JobParametersBuilder()
+                    .addString("action", action)
+                    .addString("sqlFile", "notices_query.sql")
+                    .addString("outputFilename", outputFilename)
+                    .toJobParameters();
+
+            jobLauncher.run(noticeExportInitJob, jobParameters);
+        }
+
+        else{ //mode updtate
+            jobParameters = new JobParametersBuilder()
+                    .addString("action", action)
+                    .addString("sqlFile", "notices_query_update.sql")
+                    .addString("outputFilename", outputFilename)
+                    .toJobParameters();
+            
+            jobLauncher.run(noticeExportUpdateJob, jobParameters);
+
+        }
+
+
     }
 }

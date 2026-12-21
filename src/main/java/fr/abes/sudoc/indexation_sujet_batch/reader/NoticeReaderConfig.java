@@ -50,41 +50,24 @@ public class NoticeReaderConfig {
             @Value("#{stepExecutionContext['borneSup'] ?: jobParameters['borneSup']}") Long borneSup)
             throws IOException {
 
-        String sql;
+        String sql = new String( getClass().getResourceAsStream("/sql/" + sqlFile).readAllBytes(), StandardCharsets.UTF_8);
 
-        sql = new String(
-                getClass().getResourceAsStream("/sql/" + sqlFile).readAllBytes(),
-                StandardCharsets.UTF_8);
-
-        // si on est en action --init, on enlève la clause where qui dit "prend que ceux
-        // modifiés depuis une semaine"
-        if (action != null && "init".equals(action)) {
-            sql = sql.replace("${UPDATE_CONDITION}", "");
-        } else {
-
-            sql = sql.replace(
-                    "${UPDATE_CONDITION}",
-                    """
-                            AND b.ppn IN (
-                                SELECT DISTINCT ppn
-                                FROM BIBLIO_TABLE_CHANGE_BY_TAG
-                                WHERE DATE_ETAT > SYSDATE - 7
-                                AND TAG = '606$2'
-                            )
-                            """);
-        }
-
-        return new JdbcCursorItemReaderBuilder<CsvRecord>()
+        JdbcCursorItemReaderBuilder<CsvRecord> builder = new JdbcCursorItemReaderBuilder<CsvRecord>()
                 .name("noticeReaderRequete")
                 .dataSource(dataSource)
                 .sql(sql)
-                .preparedStatementSetter(null)
-                .preparedStatementSetter(ps -> {
+                .rowMapper(new NoticeRowMapper());
+
+
+        // si on est en action --init il faut mettre en place le partitionnement
+        if (action != null && "init".equals(action)) {
+            builder.preparedStatementSetter(ps -> {
                     ps.setLong(1, borneInf);
                     ps.setLong(2, borneSup);
-                })
-                .rowMapper(new NoticeRowMapper())
-                .build();
+                });
+        }
+
+        return builder.build();
     }
 
 }
