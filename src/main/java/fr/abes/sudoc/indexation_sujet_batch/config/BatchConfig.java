@@ -85,6 +85,21 @@ public class BatchConfig {
                                 .build();
         }
 
+        public Job utilsCsvCreationJob(
+                        JobRepository jobRepository,
+                        @Qualifier("createRameauParentsCsvStep") Step createRameauParentsCsvStep,
+                        @Qualifier("???") Step deduplicateCsvStep,
+                        @Qualifier("???") Step cleanOutputFilesStep,
+                        @Qualifier("???") Step uploadCsvFileStep) {
+
+                return new JobBuilder("utilsCsvCreationJob", jobRepository)
+                                .start(createRameauParentsCsvStep)
+                                .next(cleanOutputFilesStep)
+                                .next(deduplicateCsvStep)
+                                .next(uploadCsvFileStep)
+                                .build();
+        }
+
         // ======================
         // STEPS
         // ======================
@@ -178,6 +193,25 @@ public class BatchConfig {
 
         return new StepBuilder("uploadCsvFileStep", jobRepository)
                 .tasklet(uploadCsvFileTasklet, transactionManager)
+                .build();
+    }
+
+    //Crée le fichier csv qui associe chaque mot-clé rameau à son parent
+    @Bean
+    public Step createRameauParentsCsvStep(
+            JobRepository jobRepository,
+            PlatformTransactionManager transactionManager,
+            JdbcCursorItemReader<CsvRecord> noticeReader,
+            FlatFileItemWriter<CsvRecord> csvWriter) {
+
+        return new StepBuilder("exportNoticeWorkerStep", jobRepository)
+                .<CsvRecord, CsvRecord>chunk(
+                        1000,
+                        transactionManager)
+                .reader(noticeReader)
+                // pas besoin de processor ici, puisqu'il n'y a pas de traitement entre l'entrée
+                // et la sortie
+                .writer(csvWriter)
                 .build();
     }
 
